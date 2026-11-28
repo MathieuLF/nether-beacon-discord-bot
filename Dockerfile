@@ -32,8 +32,14 @@ COPY --from=zlib-build /packages/zlib.apk /tmp/zlib.apk
 RUN apk add --no-cache /tmp/zlib.apk && rm /tmp/zlib.apk
 
 COPY package.json package-lock.json ./
-RUN npm install --global npm@12.0.2 && \
-    npm ci --omit=dev && \
+# A transient registry reset (ECONNRESET) must not fail a build: retry each download step.
+ENV npm_config_fetch_retries=5 \
+    npm_config_fetch_retry_mintimeout=10000 \
+    npm_config_fetch_retry_maxtimeout=60000
+RUN for attempt in 1 2 3; do npm install --global npm@12.0.2 && break; \
+        [ "$attempt" = 3 ] && exit 1; sleep $((attempt * 10)); done && \
+    for attempt in 1 2 3; do npm ci --omit=dev && break; \
+        [ "$attempt" = 3 ] && exit 1; sleep $((attempt * 10)); done && \
     npm cache clean --force && \
     rm -rf /usr/local/lib/node_modules/npm && \
     rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
@@ -82,7 +88,9 @@ RUN apk add --no-cache build-base
 COPY --chmod=0644 config/muse-package.json ./package.json
 COPY --chmod=0644 config/muse-yarn.lock ./yarn.lock
 COPY --from=muse-upstream /usr/app/schema.prisma ./schema.prisma
-RUN yarn install --frozen-lockfile --production --non-interactive && \
+RUN for attempt in 1 2 3; do \
+        yarn install --frozen-lockfile --production --non-interactive --network-timeout 120000 && break; \
+        [ "$attempt" = 3 ] && exit 1; sleep $((attempt * 10)); done && \
     ./node_modules/.bin/prisma generate && yarn cache clean
 
 FROM muse-base AS muse
