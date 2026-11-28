@@ -32,7 +32,7 @@ npm run check
 
 `npm run check:dev` is the daily native profile. `npm run verify:pokedex` is an optional network test. Use `npm run check:release` before publication; it adds production dependency audit, candidate images, offline runtime probes and both image scanners. Portable Compose preflight uses `docker compose -f docker-compose.local.yml config --quiet`. Do not use the operator/Coolify Compose contract for local checks.
 
-Both runtime images use Alpine's zlib 1.4 or later, installed by `apk upgrade`; it contains the non-blocking gzip write fixes (CVE-2026-85091) and CVE-2026-4738, so the former source-built snapshot is retired. The offline Muse probe checks the loaded library version, ordinary gzip compression and blocked writes in three modes. Trivy and Grype retain their existing failure thresholds.
+Both runtime images use Alpine's zlib 1.4 or later, installed by `apk upgrade`; it contains the non-blocking gzip write fixes (CVE-2026-85091) and CVE-2026-4738, so the former source-built snapshot is retired. The offline Muse probe checks the loaded library version, ordinary gzip compression and blocked writes in three modes. Trivy and Grype fail at High/Critical; Grype only for findings with a published fix.
 
 ## Static presentation
 

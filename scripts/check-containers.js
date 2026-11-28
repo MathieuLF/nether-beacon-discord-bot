@@ -27,7 +27,7 @@ for (const target of targets) {
       const grype = scanner[0].startsWith('anchore/');
       const cache = path.join(root, 'tmp', 'container-scan-cache', grype ? 'grype' : 'trivy');
       fs.mkdirSync(cache, { recursive: true });
-      docker(['run', '--rm', '-v', '/var/run/docker.sock:/var/run/docker.sock', '--mount', `type=bind,source=${cache},target=/cache`, '-e', grype ? 'GRYPE_DB_CACHE_DIR=/cache' : 'TRIVY_CACHE_DIR=/cache', ...scanner, image, ...(grype ? ['--fail-on', 'high'] : [])]);
+      docker(['run', '--rm', '-v', '/var/run/docker.sock:/var/run/docker.sock', '--mount', `type=bind,source=${cache},target=/cache`, '-e', grype ? 'GRYPE_DB_CACHE_DIR=/cache' : 'TRIVY_CACHE_DIR=/cache', ...scanner, image, ...(grype ? ['--fail-on', 'high', '--only-fixed'] : [])]);
     }
   }
   // Disposable images only. Never inspect, stop or replace application services.

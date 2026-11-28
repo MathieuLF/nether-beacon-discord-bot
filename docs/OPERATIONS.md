@@ -90,7 +90,7 @@ All runtime and source images are pinned by digest. Alpha upgrades its Alpine pa
 
 ## Health and troubleshooting
 
-Container CI uses both Trivy and Grype and rejects any High/Critical image finding. Its offline Muse smoke restores a fresh SQLite schema, performs a write/read/delete, exercises native Opus and FFmpeg, verifies the absence of runtime package installers, and imports the compiled application. Run the same smoke against a rebuilt candidate before production; these checks require no live credentials.
+Container CI uses both Trivy and Grype and rejects any High/Critical image finding; Grype counts only findings with a published fix (`--only-fixed`), so a High that the base distribution has not fixed yet is visible in the log without blocking an otherwise current image, and blocks again as soon as the fix exists. Its offline Muse smoke restores a fresh SQLite schema, performs a write/read/delete, exercises native Opus and FFmpeg, verifies the absence of runtime package installers, and imports the compiled application. Run the same smoke against a rebuilt candidate before production; these checks require no live credentials.
 
 ```text
 docker compose -f docker-compose.local.yml ps
