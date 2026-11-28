@@ -15,7 +15,9 @@ library.gzclearerr.argtypes = [ctypes.c_void_p]
 library.gzprintf.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
 library.gzprintf.restype = ctypes.c_int
 library.gzclose.argtypes = [ctypes.c_void_p]
-assert library.zlibVersion() == b"1.3.2.1-motley"
+# Alpine zlib 1.4 or later (gzip write fixes and CVE-2026-4738); the source-built snapshot is retired.
+version = tuple(int(part) for part in library.zlibVersion().decode().split("-")[0].split(".")[:2])
+assert version >= (1, 4), library.zlibVersion()
 
 data = b"normal gzip round trip" * 1024
 assert gzip.decompress(gzip.compress(data)) == data
@@ -40,4 +42,4 @@ for mode in (b"wT", b"w0", b"w"):
         library.gzclose(stream)
         os.close(reader)
 
-print("zlib runtime passed: real library version, gzip round trip and three blocked-write modes.")
+print("zlib runtime passed: zlib 1.4 or later, gzip round trip and three blocked-write modes.")
