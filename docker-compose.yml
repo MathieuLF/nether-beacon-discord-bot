@@ -50,7 +50,8 @@ services:
     security_opt:
       - no-new-privileges:true
     volumes:
-      - ${BOT_RUNTIME_HOST_PATH:?BOT_RUNTIME_HOST_PATH requis}:/bot/runtime
+      # Coolify accepts only ${VAR} or ${VAR:-default} in a volume source; the label below keeps it required.
+      - ${BOT_RUNTIME_HOST_PATH}:/bot/runtime
       - peer-state:/bot/peer-state:ro
     labels:
       - "nethercore.runtime.contract=compose-v1"
@@ -58,6 +59,7 @@ services:
       - "nethercore.component=bot"
       - "nethercore.backup.required-volumes=${MUSE_DATA_VOLUME:?MUSE_DATA_VOLUME requis}"
       - "nethercore.backup.excluded-volumes=${BOT_PEER_STATE_VOLUME:?BOT_PEER_STATE_VOLUME requis}"
+      - "nethercore.runtime.mount=${BOT_RUNTIME_HOST_PATH:?BOT_RUNTIME_HOST_PATH requis}"
     tmpfs:
       - /tmp:size=256m,mode=1777
     logging:
@@ -120,10 +122,11 @@ services:
       retries: 3
       start_period: 45s
 
+# Names stay required through the nethercore.backup.* labels (Coolify accepts only ${VAR} here).
 volumes:
   muse-data:
     external: true
-    name: ${MUSE_DATA_VOLUME:?MUSE_DATA_VOLUME requis}
+    name: ${MUSE_DATA_VOLUME}
   peer-state:
     external: true
-    name: ${BOT_PEER_STATE_VOLUME:?BOT_PEER_STATE_VOLUME requis}
+    name: ${BOT_PEER_STATE_VOLUME}
