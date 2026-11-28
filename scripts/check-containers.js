@@ -18,7 +18,7 @@ for (const target of targets) {
   docker(['build', '--target', target, '-t', image, '.']);
   const isolated = ['run', '--rm', '--network', 'none', '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true'];
   docker([...isolated, '--entrypoint', 'node', image, '-e', "if(process.getuid()!==10001)process.exit(1);require('/bot/lib/service-health');console.log(process.version)"]);
-  docker([...isolated, '--entrypoint', 'node', image, '-e', `require('node:assert/strict').equal(process.version, '${target === 'alpha' ? 'v24.22.1' : 'v22.23.4'}')`]);
+  docker([...isolated, '--entrypoint', 'node', image, '-e', `require('node:assert/strict').equal(process.version, '${target === 'alpha' ? 'v24.22.3' : 'v22.23.5'}')`]);
   if (target === 'muse') {
     docker([...isolated, '--tmpfs', '/tmp:rw,nosuid,nodev,size=128m', '--mount', `type=bind,source=${path.join(root, 'scripts', 'verify-muse-runtime.js')},target=/tmp/verify-muse-runtime.js,readonly`, '--mount', `type=bind,source=${path.join(root, 'scripts', 'verify-zlib-runtime.py')},target=/tmp/verify-zlib-runtime.py,readonly`, '--entrypoint', 'node', image, '/tmp/verify-muse-runtime.js']);
   }
@@ -27,7 +27,7 @@ for (const target of targets) {
       const grype = scanner[0].startsWith('anchore/');
       const cache = path.join(root, 'tmp', 'container-scan-cache', grype ? 'grype' : 'trivy');
       fs.mkdirSync(cache, { recursive: true });
-      docker(['run', '--rm', '-v', '/var/run/docker.sock:/var/run/docker.sock', '--mount', `type=bind,source=${cache},target=/cache`, '-e', grype ? 'GRYPE_DB_CACHE_DIR=/cache' : 'TRIVY_CACHE_DIR=/cache', ...scanner, image, ...(grype ? ['--fail-on', 'high'] : [])]);
+      docker(['run', '--rm', '-v', '/var/run/docker.sock:/var/run/docker.sock', '--mount', `type=bind,source=${cache},target=/cache`, '-e', grype ? 'GRYPE_DB_CACHE_DIR=/cache' : 'TRIVY_CACHE_DIR=/cache', ...scanner, image, ...(grype ? ['--fail-on', 'high', '--only-fixed'] : [])]);
     }
   }
   // Disposable images only. Never inspect, stop or replace application services.

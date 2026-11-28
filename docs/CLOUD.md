@@ -2,7 +2,7 @@
 
 ## Reproducible setup
 
-Use Ubuntu with Node **24.22.1** and npm **12.0.2**. Alpha's native checks require no Docker, database server, browser, `.env` or credentials.
+Use Ubuntu with Node **24.22.3** and npm **12.0.2**. Alpha's native checks require no Docker, database server, browser, `.env` or credentials.
 
 ```bash
 git clone <repository-url>
@@ -44,7 +44,7 @@ npm run check:containers -- muse
 npm run check:release
 ```
 
-The container runner uses unique disposable image tags, no Compose services, no application volumes and `--network none` for runtime probes. Muse's smoke uses disposable `/tmp` SQLite, migration deployment, write/read/delete, Opus, FFmpeg, yt-dlp and compiled imports. The release command also scans both images with the pinned Trivy and Grype versions used in CI, failing at High/Critical, plus `npm audit --omit=dev --audit-level=high`. Scanners need Docker's socket and network for vulnerability catalogues; builds need registries, Alpine/Python/npm/Prisma downloads. A failure stops the command; it does not trigger deployment or rollback. A failed candidate may remain under its unique validation tag for diagnosis.
+The container runner uses unique disposable image tags, no Compose services, no application volumes and `--network none` for runtime probes. Muse's smoke uses disposable `/tmp` SQLite, migration deployment, write/read/delete, Opus, FFmpeg, yt-dlp and compiled imports. The release command also scans both images with the pinned Trivy and Grype versions used in CI, failing at High/Critical (Grype only when a fix is published, so an upstream-unfixed finding does not block a candidate that is otherwise current), plus `npm audit --omit=dev --audit-level=high`. Scanners need Docker's socket and network for vulnerability catalogues; builds need registries, Alpine/Python/npm/Prisma downloads. A failure stops the command; it does not trigger deployment or rollback. A failed candidate may remain under its unique validation tag for diagnosis.
 
 Image inputs are pinned by digest, but `apk upgrade/add` and transitive Python packages depend on repository contents at build time. Preserve resulting image digests for exact rollback rather than claiming byte-identical rebuilds.
 

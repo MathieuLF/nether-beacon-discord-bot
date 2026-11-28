@@ -15,7 +15,12 @@ library.gzclearerr.argtypes = [ctypes.c_void_p]
 library.gzprintf.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
 library.gzprintf.restype = ctypes.c_int
 library.gzclose.argtypes = [ctypes.c_void_p]
-assert library.zlibVersion() == b"1.3.2.1-motley"
+library.gzerror.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int)]
+library.gzerror.restype = ctypes.c_char_p
+Z_ERRNO = -1
+# Alpine zlib 1.4 or later (gzip write fixes and CVE-2026-4738); the source-built snapshot is retired.
+version = tuple(int(part) for part in library.zlibVersion().decode().split("-")[0].split(".")[:2])
+assert version >= (1, 4), library.zlibVersion()
 
 data = b"normal gzip round trip" * 1024
 assert gzip.decompress(gzip.compress(data)) == data
@@ -32,7 +37,12 @@ for mode in (b"wT", b"w0", b"w"):
     try:
         assert library.gzbuffer(stream, 128) == 0
         payload = ctypes.create_string_buffer(os.urandom(65536))
-        assert library.gzwrite(stream, payload, 65536) == 0
+        # zlib 1.4 may accept the input into its state before the write blocks; either way the
+        # blocked descriptor must be reported as an error instead of silently dropping data.
+        assert library.gzwrite(stream, payload, 65536) in (0, 65536)
+        errnum = ctypes.c_int()
+        library.gzerror(stream, ctypes.byref(errnum))
+        assert errnum.value == Z_ERRNO, "A blocked write must be reported"
         library.gzclearerr(stream)
         results = [library.gzprintf(stream, b"%s", b"x" * 120) for _ in range(3)]
         assert results[-1] <= 0, "A blocked formatted write must fail without corrupting the buffer"
@@ -40,4 +50,4 @@ for mode in (b"wT", b"w0", b"w"):
         library.gzclose(stream)
         os.close(reader)
 
-print("zlib runtime passed: real library version, gzip round trip and three blocked-write modes.")
+print("zlib runtime passed: zlib 1.4 or later, gzip round trip and three blocked-write modes.")
